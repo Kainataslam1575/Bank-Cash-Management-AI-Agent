@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank Cash Management AI Agent</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554}
+header{background:#102a56;color:white;padding:25px;text-align:center}
+main{max-width:1050px;margin:30px auto;padding:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+h2{color:#102a56}
+.value{font-size:25px;font-weight:bold;color:#1763a5}
+input,button{padding:12px;border:1px solid #cbd5e1;border-radius:7px}
+button{background:#102a56;color:white;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+td,th{padding:12px;border-bottom:1px solid #ddd;text-align:left}
+.notice{background:#eaf3ff;padding:14px;border-radius:8px}
+footer{text-align:center;padding:20px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Bank Cash Management AI Agent</h1>
+<p>Bank Branch Cash Demand Forecasting & Optimization</p>
+</header>
+
+<main>
+<h2>Dashboard Overview</h2>
+
+<div class="grid">
+<div class="card">
+<h3>Forecast Period</h3>
+<div class="value">7 Days</div>
+</div>
+<div class="card">
+<h3>Forecast Demand</h3>
+<div class="value" id="total">PKR 0</div>
+</div>
+<div class="card">
+<h3>AI Agent Status</h3>
+<div class="value">Ready</div>
+</div>
+</div>
+
+<div class="card">
+<h2>7-Day Cash Demand Forecast</h2>
+<table>
+<thead><tr><th>Date</th><th>Predicted Demand (PKR)</th></tr></thead>
+<tbody id="forecast"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>Cash Reserve Optimization</h2>
+<label>Available Cash (PKR)</label><br><br>
+<input type="number" id="cash" value="30000000" min="0">
+<button onclick="runAgent()">Run AI Agent</button>
+<div id="results"></div>
+</div>
+
+<div class="card">
+<h2>AI Agent Recommendations</h2>
+<div id="recommendations" class="notice">
+Click Run AI Agent to analyze cash requirements.
+</div>
+</div>
+
+<div class="card">
+<h2>Data Information</h2>
+<p>Source: Simulated banking data</p>
+<p>Branch context: MCB Shujabad 0528 (project case study)</p>
+<p><b>Note:</b> These are synthetic figures, not actual MCB transactions.</p>
+</div>
+</main>
+
+<footer>BS Mathematics FYP | 2026–2027</footer>
+
+<script>
+const history = [];
+
+for(let i=0;i<60;i++){
+    const date = new Date();
+    date.setDate(date.getDate()-60+i);
+    const weekday = date.getDay();
+    const weekdayEffect = weekday===5 ? 1.2 : 1;
+    const monthEffect = date.getDate()>=25 ? 1.15 : 1;
+    const noise = 0.8 + Math.random()*0.4;
+    history.push(5000000*weekdayEffect*monthEffect*noise);
+}
+
+const forecast = [];
+
+for(let i=0;i<7;i++){
+    const last7 = history.slice(-7);
+    const average = last7.reduce((a,b)=>a+b,0)/7;
+    const nextDate = new Date();
+    nextDate.setDate(nextDate.getDate()+i+1);
+    const weekdayEffect = nextDate.getDay()===5 ? 1.2 : 1;
+    const demand = average*weekdayEffect;
+    forecast.push({
+        date:nextDate.toLocaleDateString(),
+        demand:demand
+    });
+    history.push(demand);
+}
+
+const total = forecast.reduce((sum,item)=>sum+item.demand,0);
+
+document.getElementById("total").textContent =
+    "PKR "+Math.round(total).toLocaleString();
+
+document.getElementById("forecast").innerHTML =
+    forecast.map(item=>`
+    <tr><td>${item.date}</td>
+    <td>PKR ${Math.round(item.demand).toLocaleString()}</td></tr>
+    `).join("");
+
+function runAgent(){
+    const available = Number(document.getElementById("cash").value);
+
+    if(!Number.isFinite(available)||available<0){
+        alert("Please enter valid available cash.");
+        return;
+    }
+
+    const reserve = total*1.15;
+    const shortage = Math.max(0,reserve-available);
+    const excess = Math.max(0,available-reserve);
+
+    document.getElementById("results").innerHTML=`
+    <p>Forecast Demand: <b>PKR ${Math.round(total).toLocaleString()}</b></p>
+    <p>Recommended Reserve: <b>PKR ${Math.round(reserve).toLocaleString()}</b></p>
+    <p>Additional Cash Needed: <b>PKR ${Math.round(shortage).toLocaleString()}</b></p>
+    <p>Excess Cash: <b>PKR ${Math.round(excess).toLocaleString()}</b></p>
+    `;
+
+    let message="Available cash is sufficient for the forecast period.";
+
+    if(shortage>0){
+        message="Warning: Arrange additional cash before the forecast period.";
+    }else if(excess>0){
+        message="Cash exceeds the recommended reserve. Review excess funds.";
+    }
+
+    document.getElementById("recommendations").textContent=
+        message+" Monitor daily demand and update the forecast regularly.";
+}
+</script>
+</body>
+                                      </html>
+  
