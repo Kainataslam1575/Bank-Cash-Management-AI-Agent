@@ -4,7 +4,7 @@ import pandas as pd
 
 from data_generator import generate_bank_data
 from forecasting import forecast_cash_demand
-from optimization import optimize_cash_reserve
+from agent import run_cash_management_agent
 
 app = Flask(__name__)
 
@@ -85,6 +85,14 @@ min="0" step="0.01" value="{{ available }}" required>
 <p>Additional cash needed: <b>Rs. {{ result.additional_cash_needed }}</b></p>
 <p>Excess cash: <b>Rs. {{ result.excess_cash }}</b></p>
 {% endif %}
+{% if result %}
+<h3>AI Agent Recommendations</h3>
+<ul>
+{% for recommendation in recommendations %}
+<li>{{ recommendation }}</li>
+{% endfor %}
+</ul>
+{% endif %}
 </div>
 
 <div class="card">
@@ -112,7 +120,9 @@ def home():
             available = float(request.form["available_cash"])
             if available < 0:
                 raise ValueError("Cash cannot be negative.")
-            result = optimize_cash_reserve(forecast, available)
+           agent_output = run_cash_management_agent(forecast, available)
+result = agent_output["analysis"]
+recommendations = agent_output["recommendations"]
         except (ValueError, KeyError):
             available = 0
 
@@ -121,7 +131,8 @@ def home():
         forecast=forecast.to_dict(orient="records"),
         total=f"{forecast['predicted_cash_demand'].sum():,.2f}",
         result=result,
-        available=available
+        available=available,
+         recommendations=recommendations if result else [],
     )
 
 
