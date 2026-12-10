@@ -75,6 +75,17 @@ Click Run AI Agent to analyze cash requirements.
 </div>
 
 <div class="card">
+<h2>Upload Historical Banking Data</h2>
+<p>Upload a CSV file containing historical cash withdrawals.</p>
+
+<input type="file" id="dataFile" accept=".csv">
+
+<button onclick="uploadData()">Upload & Analyze</button>
+
+<p id="uploadStatus"></p>
+</div>
+
+<div class="card">
 <h2>Data Information</h2>
 <p>Source: Simulated banking data</p>
 <p>Branch context: MCB Shujabad 0528 (project case study)</p>
@@ -142,6 +153,100 @@ document.getElementById("forecast").innerHTML =
     <tr><td>${item.date}</td>
     <td>PKR ${Math.round(item.demand).toLocaleString()}</td></tr>
     `).join("");
+
+function uploadData() {
+    const file = document.getElementById("dataFile").files[0];
+    const status = document.getElementById("uploadStatus");
+
+    if (!file) {
+        status.textContent = "Please select a CSV file.";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(event) {
+        const lines = event.target.result.trim().split(/\r?\n/);
+        const headers = lines[0].split(",").map(h => h.trim());
+
+        const column = headers.indexOf("cash_withdrawals");
+
+        if (column === -1 || lines.length < 2) {
+            status.textContent =
+                "CSV must contain a cash_withdrawals column and data rows.";
+            return;
+        }
+
+        const values = lines.slice(1).map(line =>
+            Number(line.split(",")[column])
+        );
+
+        if (values.some(v => !Number.isFinite(v) || v < 0)) {
+            status.textContent = "CSV contains invalid cash values.";
+            return;
+        }
+
+        history.length = 0;
+        history.push(...values);
+
+        forecast.length = 0;
+
+        for (let i = 0; i < 7; i++) {
+            const last7 = history.slice(-7);
+            const average = last7.reduce((a,b) => a+b, 0) / last7.length;
+            const demand = average;
+            const date = new Date();
+            date.setDate(date.getDate() + i + 1);
+
+            forecast.push({
+                date: date.toLocaleDateString(),
+                demand: demand
+            });
+
+            history.push(demand);
+        }
+
+        const newTotal = forecast.reduce((s, item) => s + item.demand, 0);
+
+        document.getElementById("total").textContent =
+            "PKR " + Math.round(newTotal).toLocaleString();
+
+        document.getElementById("forecast").innerHTML =
+            forecast.map(item => `
+            <tr>
+                <td>${item.date}</td>
+                <td>PKR ${Math.round(item.demand).toLocaleString()}</td>
+            </tr>`).join("");
+
+        status.textContent =
+            "CSV uploaded and analyzed successfully. " +
+            "Forecast uses a 7-day moving average.";
+        
+        document.getElementById("recommendations").textContent =
+            "New historical data loaded. Run the AI Agent to optimize cash.";
+        
+        if (window.forecastChart) {
+            window.forecastChart.destroy();
+        }
+
+        window.forecastChart = new Chart(
+            document.getElementById("forecastChart"), {
+                type: "line",
+                data: {
+                    labels: forecast.map(item => item.date),
+                    datasets: [{
+                        label: "Forecast Cash Demand (PKR)",
+                        data: forecast.map(item => Math.round(item.demand)),
+                        borderColor: "#1763a5",
+                        fill: false
+                    }]
+                }
+            }
+        );
+    };
+
+    reader.readAsText(file);
+}
 
 function runAgent(){
     const available = Number(document.getElementById("cash").value);
