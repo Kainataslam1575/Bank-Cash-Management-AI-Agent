@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bank Cash Management AI Agent</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554}
@@ -54,7 +55,10 @@ footer{text-align:center;padding:20px;color:#64748b}
 <tbody id="forecast"></tbody>
 </table>
 </div>
-
+<div class="card">
+<h2>Cash Demand Forecast Chart</h2>
+<canvas id="forecastChart"></canvas>
+</div>
 <div class="card">
 <h2>Cash Reserve Optimization</h2>
 <label>Available Cash (PKR)</label><br><br>
@@ -110,7 +114,26 @@ for(let i=0;i<7;i++){
 }
 
 const total = forecast.reduce((sum,item)=>sum+item.demand,0);
-
+new Chart(document.getElementById("forecastChart"), {
+    type: "line",
+    data: {
+        labels: forecast.map(item => item.date),
+        datasets: [{
+            label: "Predicted Cash Demand (PKR)",
+            data: forecast.map(item => Math.round(item.demand)),
+            borderColor: "#1763a5",
+            backgroundColor: "rgba(23,99,165,0.15)",
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: true }
+        }
+    }
+});
 document.getElementById("total").textContent =
     "PKR "+Math.round(total).toLocaleString();
 
